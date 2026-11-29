@@ -91,8 +91,8 @@ button,.chip,#leg,#legTab,#bar,#help,input,label{touch-action:manipulation}
 <div id="legTab" class="panel" title="Show legend (L)">Legend</div>
 <div id="status" hidden></div><div id="tip" class="panel"></div>
 <script type="module">
-import {start,keyMap,getCorr} from './js/bundle.js?v=5';
-import {loadSymbols,symbolBitmap,symUrl} from './js/symbols.js?v=5';
+import {start,keyMap,getCorr} from './js/bundle.js?v=6';
+import {loadSymbols,symbolBitmap,symUrl} from './js/symbols.js?v=6';
 const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d'),tip=$('tip'),st=$('status');
 const MINPX=2.5,MAXPX=90;
 let B=null,K={},grid=null,R=0,C=0,mode='sym' /* colours mode removed: always symbols */,sel=new Set(),CNT={},showLow=false,lowSet=new Set(),dpr=1;
@@ -281,8 +281,19 @@ $('goBtn').onclick=()=>{const r=+$('gr').value,c=+$('gc').value;if(!B||!(r>=1&&r
 const togLeg=()=>{setTimeout(layBar,230);$('leg').classList.toggle('hide');document.body.classList.toggle('noleg',$('leg').classList.contains('hide'));$('legBtn').classList.toggle('on',!$('leg').classList.contains('hide'));};
 $('legBtn').onclick=togLeg;$('legClose').onclick=togLeg;$('legTab').onclick=togLeg;$('selClr').onclick=()=>{sel.clear();selChanged();};$('selInv').onclick=()=>{sel=new Set(B.key.map(k=>k.nr).filter(n=>!sel.has(n)));selChanged();};$('selVis').onclick=()=>{const f='';const PC=focus&&FR?pageCounts():null;B.key.forEach(k=>{if(PC&&!PC[k.nr])return;if(!f||String(k.nr)===f||k.symbol.toLowerCase().includes(f)||(k.code||'').toLowerCase().includes(f))sel.add(k.nr);});selChanged();};
 $('themeBtn').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-const fsToggle=()=>{if(document.fullscreenElement)document.exitFullscreen?.();else document.documentElement.requestFullscreen?.().catch(()=>{});};
-$('fsBtn').onclick=$('fsTop').onclick=fsToggle;$('fsPill').hidden=!(document.fullscreenEnabled&&document.documentElement.requestFullscreen);document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement;$('fsTop').innerHTML=on?'<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5v4h4M9.5 6.5L14 2M6.5 13.5v-4h-4M6.5 9.5L2 14"/></svg>':'<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4v4M14 2l-4.5 4.5M6 14H2v-4M2 14l4.5-4.5"/></svg>';$('fsTop').title=on?'Exit fullscreen (F)':'Fullscreen (F)';$('fsBtn').classList.toggle('on',!!document.fullscreenElement);});
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsOn=()=>!!fsEl();
+const fsEnabled=()=>document.fullscreenEnabled||document.webkitFullscreenEnabled;
+const fsReq=()=>{const el=document.documentElement,fn=el.requestFullscreen||el.webkitRequestFullscreen;return fn?fn.call(el):Promise.reject();};
+const fsExit=()=>{const fn=document.exitFullscreen||document.webkitExitFullscreen;return fn?fn.call(document):Promise.reject();};
+const fsSync=()=>{const on=fsOn();$('fsTop').innerHTML=on?'<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2.5v4h4M9.5 6.5L14 2M6.5 13.5v-4h-4M6.5 9.5L2 14"/></svg>':'<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4v4M14 2l-4.5 4.5M6 14H2v-4M2 14l4.5-4.5"/></svg>';$('fsTop').title=on?'Exit fullscreen (F)':'Fullscreen (F)';$('fsTop').setAttribute('aria-label',$('fsTop').title);$('fsBtn').classList.toggle('on',on);};
+const fsToggle=()=>{const p=fsOn()?fsExit():fsReq();if(p&&p.catch)p.catch(()=>{});};
+$('fsBtn').onclick=$('fsTop').onclick=fsToggle;
+{const ok=!!(fsEnabled()&&(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen));
+ $('fsTop').hidden=$('fsPill').hidden=!ok;}
+document.addEventListener('fullscreenchange',fsSync);
+document.addEventListener('webkitfullscreenchange',fsSync);
+
 $('minBtn').onclick=()=>$('bar').classList.toggle(innerWidth<=700?'menu':'min');$('helpBtn').onclick=$('devMenu').onclick=()=>$('help').classList.toggle('show');$('fsBtn2').onclick=()=>$('fsBtn').click();$('focBtn2').onclick=()=>$('focBtn').click();
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
   if(k==='f'||k==='F')fsToggle();else if(k==='l'||k==='L')togLeg();else if(k==='t'||k==='T')$('themeBtn').click();
